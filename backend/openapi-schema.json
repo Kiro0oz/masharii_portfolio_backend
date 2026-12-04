@@ -1,0 +1,813 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Meshari Alrasheed Portfolio API",
+        "version": "1.0.0",
+        "description": "Bilingual (Arabic/English) portfolio content and contact API."
+    },
+    "paths": {
+        "/api/v1/articles/": {
+            "get": {
+                "operationId": "v1_articles_list",
+                "description": "Paginated list of published blog articles.",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedArticleListList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/articles/{slug}/": {
+            "get": {
+                "operationId": "v1_articles_retrieve",
+                "description": "Retrieve a published article with sanitized HTML body and up to 3 related articles.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArticleDetail"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/books/": {
+            "get": {
+                "operationId": "v1_books_list",
+                "description": "List all published Shalfa releases.",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Book"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/contact/": {
+            "post": {
+                "operationId": "v1_contact_create",
+                "description": "Accept contact form submissions and store them for the admin dashboard.",
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactSubmission"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactSubmission"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ContactSubmission"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactOkResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "description": "Validation errors"
+                    },
+                    "429": {
+                        "description": "Rate limit exceeded (5 per hour)"
+                    }
+                }
+            }
+        },
+        "/api/v1/health/": {
+            "get": {
+                "operationId": "v1_health_retrieve",
+                "description": "Lightweight service and database health probe.",
+                "tags": [
+                    "v1"
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HealthResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/podcasts/": {
+            "get": {
+                "operationId": "v1_podcasts_list",
+                "description": "List all published podcasts ordered by display order.",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PodcastList"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/podcasts/{slug}/": {
+            "get": {
+                "operationId": "v1_podcasts_retrieve",
+                "description": "Retrieve a single published podcast and its published episodes.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PodcastDetail"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "ArticleDetail": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string",
+                        "title": "URL slug",
+                        "description": "Unique web address identifier (e.g. work-loyalty-lie).",
+                        "pattern": "^[-\\w]+$",
+                        "maxLength": 140
+                    },
+                    "title_ar": {
+                        "type": "string",
+                        "title": "Arabic title",
+                        "description": "Headline displayed in Arabic.",
+                        "maxLength": 250
+                    },
+                    "title_en": {
+                        "type": "string",
+                        "title": "English title",
+                        "description": "Headline displayed in English.",
+                        "maxLength": 250
+                    },
+                    "excerpt_ar": {
+                        "type": "string",
+                        "title": "Arabic excerpt",
+                        "description": "Short 1-2 sentence summary shown on blog cards."
+                    },
+                    "excerpt_en": {
+                        "type": "string",
+                        "title": "English excerpt",
+                        "description": "Short 1-2 sentence summary shown on blog cards."
+                    },
+                    "cover": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "published_at": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Publish date",
+                        "description": "Date displayed in the article header."
+                    },
+                    "reading_minutes": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "title": "Reading time (minutes)",
+                        "description": "Calculated automatically from article word count."
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64",
+                        "title": "Display order",
+                        "description": "Lower numbers appear first."
+                    },
+                    "body_ar": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "body_en": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "related": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ArticleList"
+                        },
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "body_ar",
+                    "body_en",
+                    "cover",
+                    "excerpt_ar",
+                    "excerpt_en",
+                    "reading_minutes",
+                    "related",
+                    "slug",
+                    "title_ar",
+                    "title_en"
+                ]
+            },
+            "ArticleList": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string",
+                        "title": "URL slug",
+                        "description": "Unique web address identifier (e.g. work-loyalty-lie).",
+                        "pattern": "^[-\\w]+$",
+                        "maxLength": 140
+                    },
+                    "title_ar": {
+                        "type": "string",
+                        "title": "Arabic title",
+                        "description": "Headline displayed in Arabic.",
+                        "maxLength": 250
+                    },
+                    "title_en": {
+                        "type": "string",
+                        "title": "English title",
+                        "description": "Headline displayed in English.",
+                        "maxLength": 250
+                    },
+                    "excerpt_ar": {
+                        "type": "string",
+                        "title": "Arabic excerpt",
+                        "description": "Short 1-2 sentence summary shown on blog cards."
+                    },
+                    "excerpt_en": {
+                        "type": "string",
+                        "title": "English excerpt",
+                        "description": "Short 1-2 sentence summary shown on blog cards."
+                    },
+                    "cover": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "published_at": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Publish date",
+                        "description": "Date displayed in the article header."
+                    },
+                    "reading_minutes": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "title": "Reading time (minutes)",
+                        "description": "Calculated automatically from article word count."
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64",
+                        "title": "Display order",
+                        "description": "Lower numbers appear first."
+                    }
+                },
+                "required": [
+                    "cover",
+                    "excerpt_ar",
+                    "excerpt_en",
+                    "reading_minutes",
+                    "slug",
+                    "title_ar",
+                    "title_en"
+                ]
+            },
+            "Book": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "title_ar": {
+                        "type": "string",
+                        "title": "Arabic title",
+                        "description": "Book title shown on the spine and card in Arabic.",
+                        "maxLength": 250
+                    },
+                    "title_en": {
+                        "type": "string",
+                        "title": "English title",
+                        "description": "Book title shown on the spine and card in English.",
+                        "maxLength": 250
+                    },
+                    "subtitle_ar": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "subtitle_en": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "cover": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "spine": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "url": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "published_at": {
+                        "type": "string",
+                        "format": "date",
+                        "title": "Publish date"
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64",
+                        "title": "Display order",
+                        "description": "Lower numbers appear first."
+                    }
+                },
+                "required": [
+                    "cover",
+                    "id",
+                    "spine",
+                    "subtitle_ar",
+                    "subtitle_en",
+                    "title_ar",
+                    "title_en",
+                    "url"
+                ]
+            },
+            "ContactOkResponse": {
+                "type": "object",
+                "properties": {
+                    "ok": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "ok"
+                ]
+            },
+            "ContactSubmission": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "phone": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "subject": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 200
+                    },
+                    "message": {
+                        "type": "string",
+                        "maxLength": 3000
+                    },
+                    "website": {
+                        "type": "string",
+                        "default": ""
+                    }
+                },
+                "required": [
+                    "message",
+                    "name",
+                    "phone"
+                ]
+            },
+            "Episode": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "title_ar": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "title_en": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "youtube_id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "cover": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "edition_ar": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "edition_en": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "year": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64",
+                        "title": "Display order",
+                        "description": "Lower numbers appear first."
+                    }
+                },
+                "required": [
+                    "cover",
+                    "edition_ar",
+                    "edition_en",
+                    "id",
+                    "title_ar",
+                    "title_en",
+                    "year",
+                    "youtube_id"
+                ]
+            },
+            "HealthResponse": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string"
+                    },
+                    "database": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "database",
+                    "status"
+                ]
+            },
+            "PaginatedArticleListList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ArticleList"
+                        }
+                    }
+                }
+            },
+            "PodcastDetail": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string",
+                        "title": "URL slug",
+                        "description": "Unique web address identifier (e.g. the-podcast-track).",
+                        "pattern": "^[-\\w]+$",
+                        "maxLength": 120
+                    },
+                    "name_ar": {
+                        "type": "string",
+                        "title": "Arabic title",
+                        "description": "Show title shown on the Arabic site.",
+                        "maxLength": 200
+                    },
+                    "name_en": {
+                        "type": "string",
+                        "title": "English title",
+                        "description": "Show title shown on the English site.",
+                        "maxLength": 200
+                    },
+                    "description_ar": {
+                        "type": "string",
+                        "title": "Arabic description",
+                        "description": "Shown when visitors tap the podcast logo in Arabic."
+                    },
+                    "description_en": {
+                        "type": "string",
+                        "title": "English description",
+                        "description": "Shown when visitors tap the podcast logo in English."
+                    },
+                    "company_name_ar": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "company_name_en": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "logo": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "company_logo": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StatusEnum"
+                            }
+                        ],
+                        "description": "Choose 'Coming Soon' to show the 'قريبًا' badge without clickable links.\n\n* `live` - Live\n* `soon` - Coming Soon (قريبًا)"
+                    },
+                    "no_links": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "episode_count": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64",
+                        "title": "Display order",
+                        "description": "Lower numbers appear first."
+                    },
+                    "director_photo": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "director_caption_ar": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "director_caption_en": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "episodes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Episode"
+                        },
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "company_logo",
+                    "company_name_ar",
+                    "company_name_en",
+                    "description_ar",
+                    "description_en",
+                    "director_caption_ar",
+                    "director_caption_en",
+                    "director_photo",
+                    "episode_count",
+                    "episodes",
+                    "logo",
+                    "name_ar",
+                    "name_en",
+                    "no_links",
+                    "slug"
+                ]
+            },
+            "PodcastList": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string",
+                        "title": "URL slug",
+                        "description": "Unique web address identifier (e.g. the-podcast-track).",
+                        "pattern": "^[-\\w]+$",
+                        "maxLength": 120
+                    },
+                    "name_ar": {
+                        "type": "string",
+                        "title": "Arabic title",
+                        "description": "Show title shown on the Arabic site.",
+                        "maxLength": 200
+                    },
+                    "name_en": {
+                        "type": "string",
+                        "title": "English title",
+                        "description": "Show title shown on the English site.",
+                        "maxLength": 200
+                    },
+                    "description_ar": {
+                        "type": "string",
+                        "title": "Arabic description",
+                        "description": "Shown when visitors tap the podcast logo in Arabic."
+                    },
+                    "description_en": {
+                        "type": "string",
+                        "title": "English description",
+                        "description": "Shown when visitors tap the podcast logo in English."
+                    },
+                    "company_name_ar": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "company_name_en": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "logo": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "company_logo": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StatusEnum"
+                            }
+                        ],
+                        "description": "Choose 'Coming Soon' to show the 'قريبًا' badge without clickable links.\n\n* `live` - Live\n* `soon` - Coming Soon (قريبًا)"
+                    },
+                    "no_links": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "episode_count": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "order": {
+                        "type": "integer",
+                        "maximum": 9223372036854775807,
+                        "minimum": 0,
+                        "format": "int64",
+                        "title": "Display order",
+                        "description": "Lower numbers appear first."
+                    }
+                },
+                "required": [
+                    "company_logo",
+                    "company_name_ar",
+                    "company_name_en",
+                    "description_ar",
+                    "description_en",
+                    "episode_count",
+                    "logo",
+                    "name_ar",
+                    "name_en",
+                    "no_links",
+                    "slug"
+                ]
+            },
+            "StatusEnum": {
+                "enum": [
+                    "live",
+                    "soon"
+                ],
+                "type": "string",
+                "description": "* `live` - Live\n* `soon` - Coming Soon (قريبًا)"
+            }
+        }
+    }
+}

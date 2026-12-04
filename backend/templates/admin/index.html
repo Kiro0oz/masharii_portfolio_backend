@@ -1,0 +1,191 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static jazzmin dashboard_tags %}
+{% get_jazzmin_ui_tweaks as jazzmin_ui %}
+
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+
+{% block content_title %} Content Studio Dashboard {% endblock %}
+
+{% block breadcrumbs %}
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">{% trans 'Home' %}</a></li>
+    <li class="breadcrumb-item">Dashboard</li>
+  </ol>
+{% endblock %}
+
+{% block content %}
+  {% get_dashboard_summary as summary %}
+  {% get_side_menu using="app_list" as dashboard_list %}
+
+  <div class="col-12">
+    <!-- Summary cards -->
+    <div class="studio-stats-grid">
+      <a href="{% url 'admin:content_podcast_changelist' %}" class="studio-stat-card text-decoration-none">
+        <span class="studio-stat-label">Published Podcasts</span>
+        <span class="studio-stat-value">{{ summary.published_podcasts }}</span>
+        <span class="text-muted small">{{ summary.total_episodes }} published episodes</span>
+      </a>
+
+      <a href="{% url 'admin:content_article_changelist' %}" class="studio-stat-card text-decoration-none">
+        <span class="studio-stat-label">Published Articles</span>
+        <span class="studio-stat-value">{{ summary.published_articles }}</span>
+        <span class="text-muted small">{{ summary.total_articles }} total in studio</span>
+      </a>
+
+      <a href="{% url 'admin:content_book_changelist' %}" class="studio-stat-card text-decoration-none">
+        <span class="studio-stat-label">Shalfa Books</span>
+        <span class="studio-stat-value">{{ summary.published_books }}</span>
+        <span class="text-muted small">{{ summary.total_books }} total releases</span>
+      </a>
+
+      <a href="{% url 'admin:contact_contactmessage_changelist' %}?status__exact=new" class="studio-stat-card studio-stat-card--unread text-decoration-none">
+        <span class="studio-stat-label">Unread Messages</span>
+        <span class="studio-stat-value">{{ summary.unread_messages }}</span>
+        <span class="text-muted small">Click to open unread inbox</span>
+      </a>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="mb-4 d-flex flex-wrap" style="gap: 0.5rem;">
+      <a href="{% url 'admin:content_podcast_add' %}" class="btn btn-primary btn-sm">
+        <i class="fas fa-plus mr-1"></i> Add Podcast
+      </a>
+      <a href="{% url 'admin:content_article_add' %}" class="btn btn-primary btn-sm">
+        <i class="fas fa-plus mr-1"></i> Add Article
+      </a>
+      <a href="{% url 'admin:content_book_add' %}" class="btn btn-primary btn-sm">
+        <i class="fas fa-plus mr-1"></i> Add Shalfa Book
+      </a>
+      <a href="{% url 'admin:contact_contactmessage_changelist' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-inbox mr-1"></i> Open Inbox
+      </a>
+    </div>
+  </div>
+
+  <!-- 5 Latest Contact Messages -->
+  <div class="col-lg-8 col-12 mb-4">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="m-0">Latest Contact Messages</h5>
+        <a href="{% url 'admin:contact_contactmessage_changelist' %}" class="btn btn-xs btn-outline-secondary">View all</a>
+      </div>
+      <div class="card-body p-0">
+        {% if summary.latest_messages %}
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Name</th>
+                  <th>Phone</th>
+                  <th>Subject / Message</th>
+                  <th>Received</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for msg in summary.latest_messages %}
+                  <tr>
+                    <td>
+                      {% if msg.status == 'new' %}
+                        <span class="inbox-pill inbox-pill-new">NEW</span>
+                      {% elif msg.status == 'replied' %}
+                        <span class="inbox-pill inbox-pill-replied">REPLIED</span>
+                      {% elif msg.status == 'archived' %}
+                        <span class="inbox-pill inbox-pill-archived">ARCHIVED</span>
+                      {% else %}
+                        <span class="inbox-pill inbox-pill-read">READ</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <a href="{% url 'admin:contact_contactmessage_change' msg.pk %}">{{ msg.name }}</a>
+                    </td>
+                    <td dir="ltr">{{ msg.phone }}</td>
+                    <td>{{ msg.subject|default:msg.message|truncatechars:45 }}</td>
+                    <td class="text-muted small">{{ msg.created_at|timesince }} ago</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="p-4 text-muted mb-0">No contact messages yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Content & Inbox sections -->
+    <div class="row">
+      {% for app in dashboard_list %}
+        <div class="col-md-6 col-12">
+          <div class="card">
+            <div class="card-header">
+              <h5 class="m-0">{{ app.name }}</h5>
+            </div>
+            <div class="card-body">
+              <table class="table table-sm mb-0">
+                <tbody>
+                  {% for model in app.models %}
+                    <tr>
+                      <td>
+                        {% if model.url %}<a href="{{ model.url }}">{{ model.name }}</a>{% else %}{{ model.name }}{% endif %}
+                      </td>
+                      <td>
+                        <div class="btn-group float-right">
+                          {% if model.add_url %}
+                            <a href="{{ model.add_url }}" class="btn btn-xs {{ jazzmin_ui.button_classes.success }} addlink">{% trans 'Add' %}</a>
+                          {% endif %}
+                          {% if model.url %}
+                            <a href="{{ model.url }}" class="btn btn-xs {{ jazzmin_ui.button_classes.info }} changelink">{% trans 'Manage' %}</a>
+                          {% endif %}
+                        </div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Recent actions -->
+  <div class="col-lg-4 col-12">
+    <div id="content-related">
+      <div class="module" id="recent-actions-module">
+        <h4 class="mb-3">{% trans 'Recent actions' %}</h4>
+        {% load log %}
+        {% get_admin_log 6 as admin_log for_user user %}
+        {% if not admin_log %}
+          <p class="text-muted">{% trans 'None available' %}</p>
+        {% else %}
+          <div class="timeline">
+            {% for entry in admin_log %}
+              <div>
+                {% if entry.is_change %}
+                  <i class="fas fa-edit bg-gray text-xs"></i>
+                {% elif entry.is_deletion %}
+                  <i class="fas fa-trash bg-danger text-xs"></i>
+                {% elif entry.is_addition %}
+                  <i class="fas fa-plus-circle bg-success text-xs"></i>
+                {% endif %}
+                <div class="timeline-item">
+                  <span class="time"><i class="fas fa-clock"></i> {{ entry.action_time|timesince }} ago</span>
+                  <h3 class="timeline-header no-border">
+                    {% if entry.is_deletion or not entry.get_admin_url %}
+                      {{ entry.object_repr }}
+                    {% else %}
+                      <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
+                    {% endif %}
+                  </h3>
+                </div>
+              </div>
+            {% endfor %}
+            <div><i class="fa fa-clock bg-gray"></i></div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

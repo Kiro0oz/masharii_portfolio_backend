@@ -1,0 +1,13 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+backend/.env
+backend/staticfiles/
+.coverage
+htmlcov/
+*.log
