@@ -174,7 +174,7 @@ TINYMCE_DEFAULT_CONFIG = {
 JAZZMIN_SETTINGS = {
     "site_title": "Meshari Alrasheed",
     "site_header": "Meshari Alrasheed",
-    "site_brand": "Meshari Alrasheed",
+    "site_brand": "",
     "site_logo": "admin/img/logo-dark.png",
     "login_logo": "admin/img/logo-dark.png",
     "site_logo_classes": "brand-logo-img",
