@@ -5,8 +5,14 @@ from django.conf import settings
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .forms import ArticleAdminForm, BookAdminForm, EpisodeInlineForm, PodcastAdminForm
-from .models import Article, Book, Episode, Podcast
+from .forms import (
+    ArticleAdminForm,
+    BookAdminForm,
+    EpisodeInlineForm,
+    PodcastAdminForm,
+    SharePreviewAdminForm,
+)
+from .models import Article, Book, Episode, Podcast, SharePreview
 
 
 def render_thumbnail(image_field, alt_text: str) -> str:
@@ -276,3 +282,82 @@ class BookAdmin(SortableAdminMixin, admin.ModelAdmin):
 
     def view_on_site(self, obj: Book) -> str:
         return f"{settings.SITE_URL}/#shalfa"
+
+
+@admin.register(SharePreview)
+class SharePreviewAdmin(admin.ModelAdmin):
+    form = SharePreviewAdminForm
+    list_display = (
+        "thumbnail",
+        "section",
+        "title_en",
+        "title_ar",
+        "is_active",
+        "updated_at",
+        "site_link",
+    )
+    list_display_links = ("thumbnail", "section")
+    list_editable = ("is_active",)
+    list_filter = ("is_active",)
+    search_fields = ("section", "title_ar", "title_en")
+    readonly_fields = ("image_preview", "created_at", "updated_at")
+
+    fieldsets = (
+        (
+            "Section & Preview Image",
+            {
+                "fields": (
+                    "section",
+                    "image",
+                    "image_preview",
+                    "is_active",
+                ),
+                "description": "Choose a website section and upload the image shown when sharing its link on WhatsApp, X, or Telegram.",
+            },
+        ),
+        (
+            "Optional Arabic Override (العربية)",
+            {
+                "fields": ("title_ar", "description_ar"),
+                "classes": ("bilingual-fieldset", "bilingual-arabic"),
+                "description": "Optional custom Arabic title and description. If filled, the English fields below must also be filled.",
+            },
+        ),
+        (
+            "Optional English Override",
+            {
+                "fields": ("title_en", "description_en"),
+                "classes": ("bilingual-fieldset", "bilingual-english"),
+                "description": "Optional custom English title and description.",
+            },
+        ),
+        (
+            "Timestamps",
+            {
+                "fields": ("created_at", "updated_at"),
+            },
+        ),
+    )
+
+    @admin.display(description="Image")
+    def thumbnail(self, obj: SharePreview) -> str:
+        return render_thumbnail(obj.image, obj.get_section_display())
+
+    @admin.display(description="Current preview")
+    def image_preview(self, obj: SharePreview) -> str:
+        if not obj or not obj.image:
+            return format_html('<span class="text-muted small">No image uploaded yet</span>')
+        return format_html(
+            '<img src="{}" alt="{}" style="max-width: 360px; max-height: 200px; border-radius: 8px; border: 1px solid #e4e4e7;" />',
+            obj.image.url,
+            obj.get_section_display(),
+        )
+
+    @admin.display(description="On site")
+    def site_link(self, obj: SharePreview) -> str:
+        url = self.view_on_site(obj)
+        return format_html('<a href="{}" target="_blank" rel="noopener">View ↗</a>', url)
+
+    def view_on_site(self, obj: SharePreview) -> str:
+        path = obj.section if obj.section.startswith("/") else f"/{obj.section}"
+        return f"{settings.SITE_URL}{path}"

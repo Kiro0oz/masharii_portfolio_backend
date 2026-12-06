@@ -4,18 +4,19 @@ from django.db import connection
 from django.db.models import Count, Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_control
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Article, Book, Podcast
+from .models import Article, Book, Podcast, SharePreview
 from .serializers import (
     ArticleDetailSerializer,
     ArticleListSerializer,
     BookSerializer,
     PodcastDetailSerializer,
     PodcastListSerializer,
+    SharePreviewSerializer,
 )
 
 
@@ -90,6 +91,61 @@ class BookListView(generics.ListAPIView):
     def get_queryset(self):
         return Book.objects.filter(is_published=True).order_by(
             "order", "-published_at", "-created_at"
+        )
+
+
+def _normalize_section_path(raw_path: str | None) -> str:
+    cleaned = (raw_path or "").strip()
+    if not cleaned:
+        return "/"
+    if not cleaned.startswith("/"):
+        cleaned = f"/{cleaned}"
+    if len(cleaned) > 1:
+        cleaned = cleaned.rstrip("/")
+    return cleaned or "/"
+
+
+@method_decorator(cache_control(public=True, max_age=60), name="dispatch")
+class SharePreviewListView(generics.ListAPIView):
+    """List all active custom link-share previews configured in the dashboard."""
+
+    serializer_class = SharePreviewSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return SharePreview.objects.filter(is_active=True).order_by("section")
+
+
+@method_decorator(cache_control(public=True, max_age=60), name="dispatch")
+class SharePreviewBySectionView(APIView):
+    """Retrieve the active custom link-share preview for a given section path."""
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="path",
+                type=str,
+                location=OpenApiParameter.QUERY,
+                description="Website section path (e.g. /, /about, /blog, /work/media-events).",
+                required=True,
+            )
+        ],
+        responses={200: SharePreviewSerializer},
+    )
+    def get(self, request):
+        raw = request.query_params.get("path") or request.query_params.get("section")
+        if not raw:
+            return Response(
+                {"detail": "Missing 'path' query parameter."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        normalized = _normalize_section_path(raw)
+        preview = SharePreview.objects.filter(section=normalized, is_active=True).first()
+        if not preview:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(
+            SharePreviewSerializer(preview, context={"request": request}).data,
+            status=status.HTTP_200_OK,
         )
 
 

@@ -14,8 +14,8 @@ from django.test import TestCase, override_settings
 from PIL import Image
 from rest_framework.test import APITestCase
 
-from apps.content.forms import ArticleAdminForm, PodcastAdminForm
-from apps.content.models import Article, Book, Episode, Podcast
+from apps.content.forms import ArticleAdminForm, PodcastAdminForm, SharePreviewAdminForm
+from apps.content.models import Article, Book, Episode, Podcast, SharePreview
 from apps.content.signals import ensure_editors_group
 from apps.content.validators import extract_youtube_id, sanitize_article_html
 
@@ -545,3 +545,88 @@ class ImportFrontendContentTests(TestCase):
             self.assertEqual(Episode.objects.count(), 1)
             self.assertEqual(Article.objects.count(), 1)
             self.assertEqual(Book.objects.count(), 1)
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class SharePreviewTests(APITestCase):
+    def test_optional_bilingual_pair_validation(self):
+        preview = SharePreview(
+            section=SharePreview.Section.BLOG,
+            image=make_test_image("blog-preview.png", size=(300, 200)),
+            title_ar="مدونة مشاري",
+            title_en="",
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            preview.full_clean()
+        self.assertIn("title_en", ctx.exception.message_dict)
+
+        form = SharePreviewAdminForm(
+            data={
+                "section": SharePreview.Section.ABOUT,
+                "title_ar": "",
+                "title_en": "About Meshari",
+                "is_active": True,
+            },
+            files={"image": make_test_image("about-preview.png", size=(300, 200))},
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("title_ar", form.errors)
+
+    def test_exif_stripped_on_share_preview_save(self):
+        preview = SharePreview.objects.create(
+            section=SharePreview.Section.HOME,
+            image=make_test_image("home-og.jpg", fmt="JPEG", size=(300, 200), with_exif=True),
+        )
+        with Image.open(preview.image.path) as saved:
+            self.assertEqual(len(saved.getexif()), 0)
+
+    def test_share_preview_api_list_and_by_section(self):
+        active = SharePreview.objects.create(
+            section=SharePreview.Section.BLOG,
+            image=make_test_image("blog-og.png", size=(300, 200)),
+            title_ar="المدونة الخاصة",
+            title_en="Custom Blog",
+            description_ar="وصف عربي",
+            description_en="English description",
+            is_active=True,
+        )
+        SharePreview.objects.create(
+            section=SharePreview.Section.ABOUT,
+            image=make_test_image("about-og.png", size=(300, 200)),
+            is_active=False,
+        )
+
+        list_res = self.client.get("/api/v1/share-previews/")
+        self.assertEqual(list_res.status_code, 200)
+        self.assertEqual(len(list_res.data), 1)
+        self.assertEqual(list_res.data[0]["section"], "/blog")
+        self.assertEqual(list_res.data[0]["title_ar"], "المدونة الخاصة")
+        self.assertIn("http://testserver/media/", list_res.data[0]["image"])
+
+        by_sec = self.client.get("/api/v1/share-previews/by-section/", {"path": "/blog/"})
+        self.assertEqual(by_sec.status_code, 200)
+        self.assertEqual(by_sec.data["section"], active.section)
+        self.assertEqual(by_sec.data["title_en"], "Custom Blog")
+
+        inactive_res = self.client.get("/api/v1/share-previews/by-section/", {"path": "/about"})
+        self.assertEqual(inactive_res.status_code, 404)
+
+        missing_param = self.client.get("/api/v1/share-previews/by-section/")
+        self.assertEqual(missing_param.status_code, 400)
+
+    def test_share_preview_admin_and_editors_permissions(self):
+        ensure_editors_group()
+        editors = Group.objects.get(name="Editors")
+        self.assertTrue(
+            editors.permissions.filter(codename="add_sharepreview").exists()
+        )
+        self.assertTrue(
+            editors.permissions.filter(codename="change_sharepreview").exists()
+        )
+
+        admin_user = User.objects.create_superuser("ogadmin", "og@example.com", "StrongPass!234")
+        self.client.force_login(admin_user)
+        resp = self.client.get("/manage/content/sharepreview/")
+        self.assertEqual(resp.status_code, 200)
+        add_resp = self.client.get("/manage/content/sharepreview/add/")
+        self.assertEqual(add_resp.status_code, 200)

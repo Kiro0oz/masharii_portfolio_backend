@@ -9,6 +9,8 @@ from .views import (
     HealthCheckView,
     PodcastDetailView,
     PodcastListView,
+    SharePreviewBySectionView,
+    SharePreviewListView,
 )
 
 urlpatterns = [
@@ -17,5 +19,11 @@ urlpatterns = [
     path("articles/", ArticleListView.as_view(), name="article-list"),
     path("articles/<str:slug>/", ArticleDetailView.as_view(), name="article-detail"),
     path("books/", BookListView.as_view(), name="book-list"),
+    path("share-previews/", SharePreviewListView.as_view(), name="share-preview-list"),
+    path(
+        "share-previews/by-section/",
+        SharePreviewBySectionView.as_view(),
+        name="share-preview-by-section",
+    ),
     path("health/", HealthCheckView.as_view(), name="health-check"),
 ]

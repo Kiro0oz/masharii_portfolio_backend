@@ -4,7 +4,7 @@ import nh3
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from .models import Article, Book, Episode, Podcast
+from .models import Article, Book, Episode, Podcast, SharePreview
 
 
 def absolute_file_url(request, field) -> str | None:
@@ -224,3 +224,37 @@ class BookSerializer(serializers.ModelSerializer):
         if obj.pdf_file:
             return absolute_file_url(self.context.get("request"), obj.pdf_file) or ""
         return obj.url or ""
+
+
+class SharePreviewSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+    title_ar = serializers.SerializerMethodField()
+    title_en = serializers.SerializerMethodField()
+    description_ar = serializers.SerializerMethodField()
+    description_en = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SharePreview
+        fields = [
+            "section",
+            "image",
+            "title_ar",
+            "title_en",
+            "description_ar",
+            "description_en",
+        ]
+
+    def get_image(self, obj: SharePreview) -> str | None:
+        return absolute_file_url(self.context.get("request"), obj.image)
+
+    def get_title_ar(self, obj: SharePreview) -> str:
+        return obj.title_ar or ""
+
+    def get_title_en(self, obj: SharePreview) -> str:
+        return obj.title_en or ""
+
+    def get_description_ar(self, obj: SharePreview) -> str:
+        return obj.description_ar or ""
+
+    def get_description_en(self, obj: SharePreview) -> str:
+        return obj.description_en or ""

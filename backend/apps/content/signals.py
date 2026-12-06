@@ -10,12 +10,12 @@ def ensure_editors_group(**kwargs):
     from django.contrib.contenttypes.models import ContentType
 
     from apps.contact.models import ContactMessage
-    from apps.content.models import Article, Book, Episode, Podcast
+    from apps.content.models import Article, Book, Episode, Podcast, SharePreview
 
     group, _ = Group.objects.get_or_create(name="Editors")
 
     perms = []
-    for model in (Podcast, Episode, Article, Book):
+    for model in (Podcast, Episode, Article, Book, SharePreview):
         ct = ContentType.objects.get_for_model(model)
         perms.extend(
             Permission.objects.filter(

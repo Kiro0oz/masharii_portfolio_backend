@@ -3,7 +3,7 @@
 from django import forms
 from tinymce.widgets import TinyMCE
 
-from .models import Article, Book, Episode, Podcast
+from .models import Article, Book, Episode, Podcast, SharePreview
 
 
 RTL_TEXT_ATTRS = {
@@ -111,4 +111,16 @@ class BookAdminForm(forms.ModelForm):
             "subtitle_ar": forms.TextInput(attrs=RTL_TEXT_ATTRS),
             "title_en": forms.TextInput(attrs=LTR_TEXT_ATTRS),
             "subtitle_en": forms.TextInput(attrs=LTR_TEXT_ATTRS),
+        }
+
+
+class SharePreviewAdminForm(forms.ModelForm):
+    class Meta:
+        model = SharePreview
+        fields = "__all__"
+        widgets = {
+            "title_ar": forms.TextInput(attrs=RTL_TEXT_ATTRS),
+            "description_ar": forms.Textarea(attrs=RTL_TEXTAREA_ATTRS),
+            "title_en": forms.TextInput(attrs=LTR_TEXT_ATTRS),
+            "description_en": forms.Textarea(attrs=LTR_TEXTAREA_ATTRS),
         }

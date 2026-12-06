@@ -529,3 +529,130 @@ class Book(TimestampedOrderedModel):
         strip_exif_from_image_field(self.cover)
         strip_exif_from_image_field(self.spine)
         super().save(*args, **kwargs)
+
+
+class SharePreview(models.Model):
+    """Custom Open Graph / social link preview image and metadata per website section."""
+
+    class Section(models.TextChoices):
+        HOME = "/", "Portfolio Home (/)"
+        ABOUT = "/about", "About (/about)"
+        WORK = "/work", "Experience (/work)"
+        WORK_CORP = "/work/corporate-communications", "Corporate Communications (/work/corporate-communications)"
+        WORK_LEADERSHIP = (
+            "/work/corporate-communications/leadership-projects",
+            "Corporate: Leadership Projects",
+        )
+        WORK_BUDGET = (
+            "/work/corporate-communications/leadership-projects/budget",
+            "Corporate: Saudi Budget",
+        )
+        WORK_PROTOCOL = (
+            "/work/corporate-communications/leadership-projects/protocol",
+            "Corporate: Protocol",
+        )
+        WORK_VOICE = (
+            "/work/corporate-communications/leadership-projects/leadership-voice",
+            "Corporate: Leadership Voice",
+        )
+        WORK_DIGITAL = (
+            "/work/corporate-communications/digital-presence",
+            "Corporate: Digital Presence",
+        )
+        WORK_LAWHAT = (
+            "/work/corporate-communications/digital-presence/lawhat-ama-qabl",
+            "Corporate: Lawhat Ama Qabl",
+        )
+        WORK_SERIES = (
+            "/work/corporate-communications/digital-presence/content-series",
+            "Corporate: Content Series",
+        )
+        WORK_REPORTS = (
+            "/work/corporate-communications/reports",
+            "Corporate: Reports & Research",
+        )
+        WORK_MEDIA = "/work/media-production", "Media Production (/work/media-production)"
+        WORK_EVENTS = "/work/media-events", "Media Events (/work/media-events)"
+        PODCASTS = "/podcasts", "Podcasts (/podcasts)"
+        BLOG = "/blog", "Blog / مدونات (/blog)"
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    section = models.CharField(
+        "Website section",
+        max_length=120,
+        unique=True,
+        choices=Section.choices,
+        help_text="Select the website page or section whose shared link preview you want to customize.",
+    )
+    image = models.ImageField(
+        "Preview image",
+        upload_to="share_previews/",
+        validators=[validate_cover_image],
+        help_text="Recommended 1200x630 JPG, PNG, or WebP under 600 KB for WhatsApp/X link previews (max 8 MB).",
+    )
+    title_ar = models.CharField(
+        "Custom Arabic title",
+        max_length=250,
+        blank=True,
+        help_text="Optional Arabic title in link previews (leave blank to use the section default).",
+    )
+    title_en = models.CharField(
+        "Custom English title",
+        max_length=250,
+        blank=True,
+        help_text="Optional English title in link previews (leave blank to use the section default).",
+    )
+    description_ar = models.TextField(
+        "Custom Arabic description",
+        blank=True,
+        help_text="Optional Arabic description in link previews (leave blank to use the section default).",
+    )
+    description_en = models.TextField(
+        "Custom English description",
+        blank=True,
+        help_text="Optional English description in link previews (leave blank to use the section default).",
+    )
+    is_active = models.BooleanField(
+        "Active",
+        default=True,
+        help_text="Uncheck to revert this section back to its built-in default preview.",
+    )
+
+    class Meta:
+        ordering = ["section"]
+        verbose_name = "Link Share Preview"
+        verbose_name_plural = "Link Share Previews"
+
+    def __str__(self) -> str:
+        return f"{self.get_section_display()} ({self.section})"
+
+    def clean(self):
+        super().clean()
+        errors: dict[str, str] = {}
+        errors.update(
+            validate_bilingual_pair(
+                self.title_ar,
+                self.title_en,
+                field_label="share title",
+                ar_field="title_ar",
+                en_field="title_en",
+                required=False,
+            )
+        )
+        errors.update(
+            validate_bilingual_pair(
+                self.description_ar,
+                self.description_en,
+                field_label="share description",
+                ar_field="description_ar",
+                en_field="description_en",
+                required=False,
+            )
+        )
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        strip_exif_from_image_field(self.image)
+        super().save(*args, **kwargs)
