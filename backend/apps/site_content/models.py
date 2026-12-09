@@ -511,6 +511,9 @@ class StoryPartImage(TimestampedOrderedModel):
         verbose_name = "Story Image"
         verbose_name_plural = "Story Images"
 
+    def __str__(self) -> str:
+        return self.alt_en or self.alt_ar or f"Image #{self.pk}"
+
     def save(self, *args, **kwargs):
         strip_exif_from_image_field(self.image)
         super().save(*args, **kwargs)
@@ -677,6 +680,9 @@ class ProjectGalleryItem(TimestampedOrderedModel):
         ordering = ["order", "id"]
         verbose_name = "Project Gallery Item"
         verbose_name_plural = "Project Gallery Items"
+
+    def __str__(self) -> str:
+        return self.caption_en or self.alt_en or f"Gallery #{self.pk}"
 
     def save(self, *args, **kwargs):
         strip_exif_from_image_field(self.image)
