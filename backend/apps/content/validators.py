@@ -270,3 +270,34 @@ def validate_bilingual_pair(
                     f"Arabic and English {field_label} must either both be filled or both be left blank."
                 )
     return errors
+
+
+def validate_logo_or_svg_file(file_obj) -> None:
+    """Validate JPG/PNG/WebP via Pillow or safe SVG (<svg without <script)."""
+    if not file_obj:
+        return
+    name = (getattr(file_obj, "name", "") or "").lower()
+    if name.endswith(".svg"):
+        size = getattr(file_obj, "size", None)
+        if size is not None and size > MAX_IMAGE_BYTES:
+            raise ValidationError("SVG file is too large (max 8 MB).")
+        pos = None
+        try:
+            pos = file_obj.tell()
+        except Exception:
+            pos = None
+        try:
+            if hasattr(file_obj, "seek"):
+                file_obj.seek(0)
+            raw = file_obj.read().decode("utf-8", errors="ignore")
+            lower = raw.lower()
+            if "<svg" not in lower or "<script" in lower or "javascript:" in lower:
+                raise ValidationError("Invalid or unsafe SVG file.")
+        finally:
+            if pos is not None and hasattr(file_obj, "seek"):
+                try:
+                    file_obj.seek(pos)
+                except Exception:
+                    pass
+        return
+    validate_image_file(file_obj, min_width=16, min_height=16)

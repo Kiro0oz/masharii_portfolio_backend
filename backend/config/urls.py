@@ -14,6 +14,7 @@ urlpatterns = [
     path("manage/", admin.site.urls),
     path("tinymce/", include("tinymce.urls")),
     path("api/v1/", include("apps.content.urls")),
+    path("api/v1/", include("apps.site_content.urls")),
     path("api/v1/", include("apps.contact.urls")),
 ]
 

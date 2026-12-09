@@ -11,11 +11,57 @@ def ensure_editors_group(**kwargs):
 
     from apps.contact.models import ContactMessage
     from apps.content.models import Article, Book, Episode, Podcast, SharePreview
+    from apps.site_content.models import (
+        AboutPageSettings,
+        CorporateSection,
+        EducationPhoto,
+        EntityLogo,
+        ExperiencePillar,
+        GlasgowReel,
+        HomeSettings,
+        MediaEventPhoto,
+        MediaProductionCard,
+        MemoryFrame,
+        ProjectGalleryItem,
+        ProjectUnit,
+        SiteSettings,
+        SocialLink,
+        Stat,
+        StoryPart,
+        StoryPartImage,
+        Testimonial,
+        WorkPageSettings,
+    )
 
     group, _ = Group.objects.get_or_create(name="Editors")
 
     perms = []
-    for model in (Podcast, Episode, Article, Book, SharePreview):
+    for model in (
+        Podcast,
+        Episode,
+        Article,
+        Book,
+        SharePreview,
+        SiteSettings,
+        SocialLink,
+        HomeSettings,
+        Stat,
+        Testimonial,
+        GlasgowReel,
+        MemoryFrame,
+        EntityLogo,
+        AboutPageSettings,
+        EducationPhoto,
+        StoryPart,
+        StoryPartImage,
+        WorkPageSettings,
+        ExperiencePillar,
+        CorporateSection,
+        ProjectUnit,
+        ProjectGalleryItem,
+        MediaProductionCard,
+        MediaEventPhoto,
+    ):
         ct = ContentType.objects.get_for_model(model)
         perms.extend(
             Permission.objects.filter(
@@ -47,5 +93,5 @@ def ensure_editors_group(**kwargs):
 
 @receiver(post_migrate)
 def create_editors_group_on_migrate(sender, **kwargs):
-    if sender.name in ("apps.content", "apps.contact"):
+    if sender.name in ("apps.content", "apps.site_content", "apps.contact"):
         ensure_editors_group()

@@ -6,6 +6,22 @@
         "description": "Bilingual (Arabic/English) portfolio content and contact API."
     },
     "paths": {
+        "/api/v1/about/": {
+            "get": {
+                "operationId": "v1_about_retrieve",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/v1/articles/": {
             "get": {
                 "operationId": "v1_articles_list",
@@ -170,6 +186,22 @@
                 }
             }
         },
+        "/api/v1/home/": {
+            "get": {
+                "operationId": "v1_home_retrieve",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
         "/api/v1/podcasts/": {
             "get": {
                 "operationId": "v1_podcasts_list",
@@ -227,6 +259,100 @@
                             }
                         },
                         "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/share-previews/": {
+            "get": {
+                "operationId": "v1_share_previews_list",
+                "description": "List all active custom link-share previews configured in the dashboard.",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SharePreview"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/share-previews/by-section/": {
+            "get": {
+                "operationId": "v1_share_previews_by_section_retrieve",
+                "description": "Retrieve the active custom link-share preview for a given section path.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "path",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Website section path (e.g. /, /about, /blog, /work/media-events).",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SharePreview"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/site/": {
+            "get": {
+                "operationId": "v1_site_retrieve",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/v1/work/": {
+            "get": {
+                "operationId": "v1_work_retrieve",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
                     }
                 }
             }
@@ -798,6 +924,71 @@
                     "name_en",
                     "no_links",
                     "slug"
+                ]
+            },
+            "SectionEnum": {
+                "enum": [
+                    "/",
+                    "/about",
+                    "/work",
+                    "/work/corporate-communications",
+                    "/work/corporate-communications/leadership-projects",
+                    "/work/corporate-communications/leadership-projects/budget",
+                    "/work/corporate-communications/leadership-projects/protocol",
+                    "/work/corporate-communications/leadership-projects/leadership-voice",
+                    "/work/corporate-communications/digital-presence",
+                    "/work/corporate-communications/digital-presence/lawhat-ama-qabl",
+                    "/work/corporate-communications/digital-presence/content-series",
+                    "/work/corporate-communications/reports",
+                    "/work/media-production",
+                    "/work/media-events",
+                    "/podcasts",
+                    "/blog"
+                ],
+                "type": "string",
+                "description": "* `/` - Portfolio Home (/)\n* `/about` - About (/about)\n* `/work` - Experience (/work)\n* `/work/corporate-communications` - Corporate Communications (/work/corporate-communications)\n* `/work/corporate-communications/leadership-projects` - Corporate: Leadership Projects\n* `/work/corporate-communications/leadership-projects/budget` - Corporate: Saudi Budget\n* `/work/corporate-communications/leadership-projects/protocol` - Corporate: Protocol\n* `/work/corporate-communications/leadership-projects/leadership-voice` - Corporate: Leadership Voice\n* `/work/corporate-communications/digital-presence` - Corporate: Digital Presence\n* `/work/corporate-communications/digital-presence/lawhat-ama-qabl` - Corporate: Lawhat Ama Qabl\n* `/work/corporate-communications/digital-presence/content-series` - Corporate: Content Series\n* `/work/corporate-communications/reports` - Corporate: Reports & Research\n* `/work/media-production` - Media Production (/work/media-production)\n* `/work/media-events` - Media Events (/work/media-events)\n* `/podcasts` - Podcasts (/podcasts)\n* `/blog` - Blog / مدونات (/blog)"
+            },
+            "SharePreview": {
+                "type": "object",
+                "properties": {
+                    "section": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SectionEnum"
+                            }
+                        ],
+                        "title": "Website section",
+                        "description": "Select the website page or section whose shared link preview you want to customize.\n\n* `/` - Portfolio Home (/)\n* `/about` - About (/about)\n* `/work` - Experience (/work)\n* `/work/corporate-communications` - Corporate Communications (/work/corporate-communications)\n* `/work/corporate-communications/leadership-projects` - Corporate: Leadership Projects\n* `/work/corporate-communications/leadership-projects/budget` - Corporate: Saudi Budget\n* `/work/corporate-communications/leadership-projects/protocol` - Corporate: Protocol\n* `/work/corporate-communications/leadership-projects/leadership-voice` - Corporate: Leadership Voice\n* `/work/corporate-communications/digital-presence` - Corporate: Digital Presence\n* `/work/corporate-communications/digital-presence/lawhat-ama-qabl` - Corporate: Lawhat Ama Qabl\n* `/work/corporate-communications/digital-presence/content-series` - Corporate: Content Series\n* `/work/corporate-communications/reports` - Corporate: Reports & Research\n* `/work/media-production` - Media Production (/work/media-production)\n* `/work/media-events` - Media Events (/work/media-events)\n* `/podcasts` - Podcasts (/podcasts)\n* `/blog` - Blog / مدونات (/blog)"
+                    },
+                    "image": {
+                        "type": "string",
+                        "nullable": true,
+                        "readOnly": true
+                    },
+                    "title_ar": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "title_en": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "description_ar": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "description_en": {
+                        "type": "string",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "description_ar",
+                    "description_en",
+                    "image",
+                    "section",
+                    "title_ar",
+                    "title_en"
                 ]
             },
             "StatusEnum": {
