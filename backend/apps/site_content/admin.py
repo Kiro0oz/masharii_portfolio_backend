@@ -342,12 +342,23 @@ class CorporateSectionAdmin(SortableAdminMixin, BilingualModelAdmin):
 class ProjectGalleryItemInline(SortableStackedInline):
     model = ProjectGalleryItem
     extra = 0
-    readonly_fields = ("preview",)
-    fields = (("item_type", "image", "preview"), ("alt_ar", "alt_en"), ("caption_ar", "caption_en"), ("url", "is_published"))
+    readonly_fields = ("preview", "spine_preview")
+    fields = (
+        ("item_type", "url"),
+        ("image", "preview"),
+        ("spine", "spine_preview"),
+        ("alt_ar", "alt_en"),
+        ("caption_ar", "caption_en"),
+        "is_published",
+    )
 
-    @admin.display(description="Preview")
+    @admin.display(description="Photo preview")
     def preview(self, obj):
         return render_thumbnail(obj.image, obj.alt_en or "Gallery item")
+
+    @admin.display(description="Spine preview")
+    def spine_preview(self, obj):
+        return render_thumbnail(obj.spine, obj.caption_en or obj.alt_en or "Book spine")
 
 
 @admin.register(ProjectUnit)

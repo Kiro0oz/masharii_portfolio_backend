@@ -670,6 +670,14 @@ class ProjectGalleryItem(TimestampedOrderedModel):
     project = models.ForeignKey(ProjectUnit, on_delete=models.CASCADE, related_name="gallery")
     item_type = models.CharField("Type", max_length=16, choices=ItemType.choices, default=ItemType.IMAGE)
     image = models.ImageField("Photo", upload_to="site/work/gallery/", validators=[validate_site_image])
+    spine = models.ImageField(
+        "Spine image",
+        upload_to="site/work/spines/",
+        blank=True,
+        null=True,
+        validators=[validate_site_image],
+        help_text="Optional book spine image shown on the bookshelf (for Reports & Research and Digital Content Series).",
+    )
     alt_ar = models.CharField("Alt text (Arabic)", max_length=250)
     alt_en = models.CharField("Alt text (English)", max_length=250)
     caption_ar = models.CharField("Caption (Arabic)", max_length=350, blank=True)
@@ -686,6 +694,7 @@ class ProjectGalleryItem(TimestampedOrderedModel):
 
     def save(self, *args, **kwargs):
         strip_exif_from_image_field(self.image)
+        strip_exif_from_image_field(self.spine)
         super().save(*args, **kwargs)
 
 

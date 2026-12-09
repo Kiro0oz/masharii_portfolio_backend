@@ -275,12 +275,14 @@ class ExperiencePillarSerializer(serializers.ModelSerializer):
 
 class ProjectGalleryItemSerializer(serializers.ModelSerializer):
     src = serializers.SerializerMethodField()
+    spine = serializers.SerializerMethodField()
 
     class Meta:
         model = ProjectGalleryItem
-        fields = ["item_type", "src", "alt_ar", "alt_en", "caption_ar", "caption_en", "url", "order"]
+        fields = ["item_type", "src", "spine", "alt_ar", "alt_en", "caption_ar", "caption_en", "url", "order"]
 
     def get_src(self, obj): return absolute_file_url(self.context.get("request"), obj.image)
+    def get_spine(self, obj): return absolute_file_url(self.context.get("request"), obj.spine)
 
 
 class ProjectUnitSerializer(serializers.ModelSerializer):
